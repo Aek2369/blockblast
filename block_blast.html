@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Block Blast - HYPER ONLINE VERSUS</title>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <style>
+        :root {
+            --bg: #030508;
+            --panel-bg: rgba(10, 14, 26, 0.8);
+            --p1-color: #00f0ff;
+            --p2-color: #ff007f;
+            --sabotage: #4b5263;
+            --text: #ffffff;
+            --border: rgba(255, 255, 255, 0.05);
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 5vw 10vh, rgba(0, 240, 255, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 95vw 90vh, rgba(255, 0, 127, 0.05) 0%, transparent 50%);
+        }
+
+        /* --- LOBBY & GİRİŞ EKRANI --- */
+        #lobby {
+            position: fixed;
+            inset: 0;
+            background: rgba(3, 5, 8, 0.95);
+            z-index: 999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(20px);
+            transition: all 0.5s ease;
+        }
+
+        .lobby-card {
+            background: var(--panel-bg);
+            padding: 40px;
+            border-radius: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5), 0 0 30px rgba(0, 240, 255, 0.1);
+            width: 450px;
+            max-width: 90vw;
+            text-align: center;
+        }
+
+        h1.neon-title {
+            font-size: 32px;
+            font-weight: 900;
+            letter-spacing: 3px;
+            margin-bottom: 30px;
+            background: linear-gradient(90deg, var(--p1-color), var(--p2-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 20px rgba(0, 240, 255, 0.2);
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 11px;
+            color: #5d677d;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 8px;
+        }
+
+        .input-group input, .input-group select {
+            width: 100%;
+            background: rgba(0,0,0,0.4);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 12px 16px;
+            border-radius: 12px;
+            color: white;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .input-group input:focus, .input-group select:focus {
+            border-color: var(--p1-color);
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.3);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border-radius: 12px;
+            border: none;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            letter-spacing: 1px;
+            margin-top: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00f0ff, #0072ff);
+            color: white;
+            box-shadow: 0 5px 15px rgba(0, 240, 255, 0.3);
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0, 240, 255, 0.5); }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #ff007f, #99004d);
+            color: white;
+            box-shadow: 0 5px 15px rgba(255, 0, 127, 0.3);
+        }
+        .btn-secondary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(255, 0, 127, 0.5); }
+
+        .divider {
+            margin: 25px 0;
+            color: #4b5263;
+            font-size: 12px;
+            position: relative;
+        }
+        .divider::before, .divider::after {
+            content: ''; position: absolute; top: 50%; width: 40%; height: 1px; background: rgba(255,255,255,0.05);
+        }
+        .divider::before { left: 0; } .divider::after { right: 0; }
+
+        .status-msg {
+            margin-top: 20px;
+            font-size: 13px;
+            color: #00f0ff;
+            min-height: 20px;
+        }
+
+        /* --- OYUN ALANI VE HUD --- */
+        #game-arena {
+            display: none;
+            width: 100vw;
+            max-width: 1200px;
+            padding: 20px;
+            gap: 30px;
+            justify-content: center;
+            align-items: flex-start;
+            flex-wrap: wrap;
+        }
+
+        .player-wrapper {
+            background: var(--panel-bg);
+            border-radius: 28px;
+            padding: 20px;
+            border: 1px solid var(--border);
+            width: 380px;
+            position: relative;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.6);
+            transition: transform 0.1s;
+        }
+
+        /* Ekran sarsıntı efekti sınıfı */
+        .shake { animation: screenShake 0.3s quick linear; }
+        @keyframes screenShake {
+            0%, 100% { transform: translate(0, 0); }
+            20% { transform: translate(-6px, 4px); }
+            40% { transform: translate(6px, -4px); }
+            60% { transform: translate(-4px, -4px); }
+            80% { transform: translate(4px, 4px); }
+        }
+
+        /* Flash Ulti Körlük Efekti */
+        .blinded { filter: blur(25px) brightness(0.1) !important; pointer-events: none; }
+
+        .player-wrapper.local { border-top: 4px solid var(--p1-color); }
+        .player-wrapper.remote { border-top: 4px solid var(--p2-color); }
+
+        .hud-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .user-tag {
+            font-weight: 800;
+            font-size: 15px;
+            letter-spacing: 0.5px;
+        }
+        .local .user-tag { color: var(--p1-color); }
+        .remote .user-tag { color: var(--p2-color); }
+
+        .class-badge {
+            font-size: 10px;
+            background: rgba(255,255,255,0.07);
+            padding: 3px 8px;
+            border-radius: 20px;
+            color: #a4b0be;
+            margin-left: 6px;
+        }
+
+        .score-num {
+            font-size: 24px;
+            font-weight: 900;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Ultimate Enerji Barı */
+        .ult-container {
+            width: 100%;
+            height: 6px;
+            background: rgba(0,0,0,0.5);
+            border-radius: 3px;
+            margin-bottom: 15px;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.02);
+        }
+        .ult-bar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #ff9f43, #ff5252);
+            box-shadow: 0 0 8px #ff9f43;
+            transition: width 0.3s ease;
+        }
+        .ult-ready {
+            background: linear-gradient(90deg, #ffd700, #ff007f);
+            box-shadow: 0 0 15px #ffd700;
+            animation: pulseGlow 1s infinite alternate;
+        }
+        @keyframes pulseGlow { 0% { opacity: 0.7; } 100% { opacity: 1; } }
+
+        /* Izgara Yapısı */
+        .grid-board {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 5px;
+            background: rgba(0, 0, 0, 0.4);
+            padding: 10px;
+            border-radius: 18px;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            touch-action: none;
+        }
+
+        .board-cell {
+            background: #111422;
+            border-radius: 6px;
+            transition: background 0.1s, transform 0.1s;
+            position: relative;
+        }
+
+        .local .board-cell.hover-valid {
+            background: rgba(0, 240, 255, 0.15) !important;
+            outline: 1px solid var(--p1-color);
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.3);
+        }
+
+        /* Patlama Küçülme Efekti */
+        @keyframes cellBlast {
+            0% { transform: scale(1); filter: brightness(3); opacity: 1; }
+            100% { transform: scale(0.1); opacity: 0; }
+        }
+        .board-cell.blast-anim { animation: cellBlast 0.3s cubic-bezier(0.1, 0.8, 0.3, 1) forwards; z-index: 10; }
+
+        /* Blok Renk Kombinasyonları */
+        .c-1 { background: linear-gradient(135deg, #ff4757, #ff6b81); }
+        .c-2 { background: linear-gradient(135deg, #2ed573, #7bed9f); }
+        .c-3 { background: linear-gradient(135deg, #1e90ff, #70a1ff); }
+        .c-4 { background: linear-gradient(135deg, #ffa502, #ff7f50); }
+        .c-5 { background: linear-gradient(135deg, #9b59b6, #e056fd); }
+        .c-6 { background: linear-gradient(135deg, #00d2d3, #0ee7e8); }
+        .c-sabotage { background: #3d4352; box-shadow: inset 0 0 6px #000; border: 1px solid #22252e; }
+
+        /* Blok Havuz Bölgesi */
+        .dock-zone {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            margin-top: 20px;
+            min-height: 90px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 16px;
+            padding: 10px;
+        }
+
+        .tetris-piece {
+            display: grid;
+            gap: 2px;
+            cursor: grab;
+            touch-action: none;
+            position: relative;
+        }
+        .remote .tetris-piece { cursor: not-allowed; pointer-events: none; }
+        .tetris-piece:active { cursor: grabbing; }
+
+        .p-cell { width: 16px; height: 16px; border-radius: 3.5px; }
+        .e-cell { width: 16px; height: 16px; background: transparent; }
+        .drag-active { opacity: 0.2; transform: scale(0.9); }
+
+        /* --- SİLİNDİRİK SIDE PANEL (CHAT VE KONTROLLER) --- */
+        #side-panel {
+            width: 320px;
+            background: var(--panel-bg);
+            border-radius: 24px;
+            border: 1px solid var(--border);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            height: 575px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.6);
+        }
+
+        .chat-box {
+            flex: 1;
+            background: rgba(0,0,0,0.3);
+            border-radius: 12px;
+            padding: 12px;
+            overflow-y: auto;
+            margin-bottom: 12px;
+            border: 1px solid rgba(255,255,255,0.02);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .msg { font-size: 13px; line-height: 1.4; word-break: break-all; }
+        .msg-system { color: #ffd700; font-weight: 600; font-style: italic; }
+        .msg-p1 { color: var(--p1-color); }
+        .msg-p2 { color: var(--p2-color); }
+
+        .chat-input-area {
+            display: flex;
+            gap: 8px;
+        }
+        .chat-input-area input {
+            flex: 1;
+            background: rgba(0,0,0,0.5);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 8px;
+            padding: 10px;
+            color: white;
+            font-size: 13px;
+            outline: none;
+        }
+        .chat-input-area button {
+            background: #2ed573;
+            color: white;
+            border: none;
+            padding: 0 15px;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .ult-btn {
+            background: linear-gradient(135deg, #ff9f43, #ff5252);
+            color: white;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 12px;
+            border-radius: 12px;
+            border: none;
+            cursor: not-allowed;
+            opacity: 0.5;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 10px rgba(255,159,67,0.2);
+            transition: all 0.3s;
+        }
+        .ult-btn.clickable {
+            cursor: pointer; opacity: 1;
+            box-shadow: 0 0 15px rgba(255,159,67,0.6);
+            animation: pulseGlow 0.8s infinite alternate;
+        }
+
+        @media (max-width: 1100px) {
+            #game-arena { flex-direction: column; align-items: center; }
+            #side-panel { width: 380px; height: 250px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="lobby">
+        <div class="lobby-card">
+            <h1 class="neon-title">HYPER BLOCK-BLAST ONLINE</h1>
+            
+            <div class="input-group">
+                <label>Kullanıcı Adı</label>
+                <input type="text" id="username-in" value="CyberWarrior" maxlength="14">
+            </div>
+
+            <div class="input-group">
+                <label>Karakter Sınıfı Seçimi</label>
+                <select id="class-in">
+                    <option value="hacker">Cyber-Hacker (Körlük Ultisi & Defansif)</option>
+                    <option value="knight">Neon-Knight (Satır Temizleme Ultisi & +Skor)</option>
+                    <option value="lord">Dread-Lord (Blok Kilitleme Ultisi & +Saldırı)</option>
+                </select>
+            </div>
+
+            <button class="btn btn-primary" id="btn-create-room">Yeni Oda Kur (Host)</button>
+            <div class="divider">VEYA</div>
+            
+            <div class="input-group">
+                <label>Bağlanılacak Oda ID</label>
+                <input type="text" id="room-id-in" placeholder="Örn: abc123xyz...">
+            </div>
+            <button class="btn btn-secondary" id="btn-join-room">Odaya Katıl (Connect)</button>
+
+            <div class="status-msg" id="lobby-status">Sistem hazır. Oda kurun veya bağlanın.</div>
+        </div>
+    </div>
+
+    <div id="game-arena">
+        
+        <div class="player-wrapper local" id="wrapper-p1">
+            <div class="hud-header">
+                <div>
+                    <span class="user-tag" id="name-p1">Siz</span>
+                    <span class="class-badge" id="badge-p1">Sınıf</span>
+                </div>
+                <div class="score-num" id="score-p1">0</div>
+            </div>
+            <div class="ult-container"><div class="ult-bar" id="bar-p1"></div></div>
+            <div class="grid-board" id="board-p1"></div>
+            <div class="dock-zone" id="dock-p1"></div>
+        </div>
+
+        <div id="side-panel">
+            <button class="ult-btn" id="btn-trigger-ultimate">ULTIMATE READY</button>
+            <div class="chat-box" id="chat-messages">
+                <div class="msg msg-system">Sistem: Hoş geldiniz! Online bağlantı bekleniyor...</div>
+            </div>
+            <div class="chat-input-area">
+                <input type="text" id="chat-in" placeholder="Rakibe laf at..." maxlength="60">
+                <button id="btn-send-chat">Gönder</button>
+            </div>
+        </div>
+
+        <div class="player-wrapper remote" id="wrapper-p2">
+            <div class="hud-header">
+                <div>
+                    <span class="user-tag" id="name-p2">Rakip</span>
+                    <span class="class-badge" id="badge-p2">Sınıf</span>
+                </div>
+                <div class="score-num" id="score-p2">0</div>
+            </div>
+            <div class="ult-container"><div class="ult-bar" id="bar-p2"></div></div>
+            <div class="grid-board" id="board-p2"></div>
+            <div class="dock-zone" id="dock-p2"></div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- MULTIPLAYER SAKLAMA HAVUZU VE GLOBAL DEĞİŞKENLER ---
+        const BOARD_SIZE = 8;
+        let peer = null;
+        let p2pConnection = null;
+        let isHost = false;
+
+        // Genişletilmiş 15+ Blok Şekil Havuzu
+        const GLOBAL_SHAPES = [
+            { structure: [[1]], color: 1 },
+            { structure: [[1, 1]], color: 2 },
+            { structure: [[1], [1]], color: 2 },
+            { structure: [[1, 1, 1]], color: 3 },
+            { structure: [[1], [1], [1]], color: 3 },
+            { structure: [[1, 1], [1, 1]], color: 4 }, // 2x2 Kare
+            { structure: [[1, 1, 1], [0, 1, 0]], color: 5 }, // T Blok
+            { structure: [[0, 1, 0], [1, 1, 1]], color: 5 },
+            { structure: [[1, 0], [1, 0], [1, 1]], color: 4 }, // L Blok
+            { structure: [[1, 1], [0, 1], [0, 1]], color: 2 },
+            { structure: [[1, 1, 0], [0, 1, 1]], color: 1 }, // Z Blok
+            { structure: [[0, 1, 1], [1, 1, 0]], color: 3 },
+            { structure: [[1, 1, 1, 1]], color: 6 }, // Uzun Çubuk
+            { structure: [[1], [1], [1], [1]], color: 6 },
+            { structure: [[1, 1, 1], [1, 0, 1], [1, 1, 1]], color: 2 } // İçi boş büyük kare
+        ];
+
+        // Yerel ve uzak oyuncu verileri
+        let localPlayer = {
+            username: "Oyuncu 1", charClass: "hacker", score: 0, ultEnergy: 0,
+            boardState: Array(BOARD_SIZE).fill().map(() => Array(BOARD_SIZE).fill(0)),
+            pieces: [], activeDrag: null
+        };
+
+        let remotePlayer = {
+            username: "Rakip", charClass: "hacker", score: 0, ultEnergy: 0,
+            boardState: Array(BOARD_SIZE).fill().map(() => Array(BOARD_SIZE).fill(0)),
+            pieces: []
+        };
+
+        // --- WEB AUDIO API SES MOTORU ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playSfx(freq, type="sine", duration=0.1, volume=0.1) {
+            try {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.start(); osc.stop(audioCtx.currentTime + duration);
+            } catch(e){}
+        }
+
+        // --- LOBBY VE NETWORK BAĞLANTI YÖNETİMİ ---
+        const lobbyStatus = document.getElementById('lobby-status');
+        const btnCreate = document.getElementById('btn-create-room');
+        const btnJoin = document.getElementById('btn-join-room');
+
+        btnCreate.addEventListener('click', () => {
+            setupPeerConnection(true);
+        });
+
+        btnJoin.addEventListener('click', () => {
+            const targetRoom = document.getElementById('room-id-in').value.trim();
+            if(!targetRoom) { alert("Lütfen geçerli bir Oda ID girin!"); return; }
+            setupPeerConnection(false, targetRoom);
+        });
+
+        function setupPeerConnection(hostFlag, targetRoomId = null) {
+            isHost = hostFlag;
+            lobbyStatus.innerText = "Kripto anahtarlar oluşturuluyor, bekleniyor...";
+            
+            // Rastgele veya özel kimlikle Peer sunucusuna bağlanma
+            peer = new Peer();
+
+            peer.on('open', (id) => {
+                localPlayer.username = document.getElementById('username-in').value.trim() || "Anonim";
+                localPlayer.charClass = document.getElementById('class-in').value;
+                
+                if (isHost) {
+                    lobbyStatus.innerHTML = `Oda Kuruldu! <br><b style='color:#fff;font-size:16px;'>ID: ${id}</b><br>Bu ID'yi rakibine gönder.`;
+                    // Gelen bağlantıları kabul et (Host için)
+                    peer.on('connection', (conn) => {
+                        p2pConnection = conn;
+                        setupDataChannels();
+                    });
+                } else {
+                    lobbyStatus.innerText = "Odaya bağlanılıyor...";
+                    p2pConnection = peer.connect(targetRoomId);
+                    setupDataChannels();
+                }
+            });
+
+            peer.on('error', (err) => {
+                alert("Bağlantı Hatası: " + err.type);
+                lobbyStatus.innerText = "Bağlantı koptu veya başarısız.";
+            });
+        }
+
+        function setupDataChannels() {
+            p2pConnection.on('open', () => {
+                // Karşılıklı ilk el sıkışma paketini (Handshake) gönder
+                sendDataPacket("handshake", {
+                    username: localPlayer.username,
+                    charClass: localPlayer.charClass
+                });
+            });
+
+            p2pConnection.on('data', (data) => {
+                handleIncomingPacket(data);
+            });
+
+            p2pConnection.on('close', () => {
+                alert("Rakip oyundan çıktı!");
+                location.reload();
+            });
+        }
+
+        // Paketi serialize edip p2p tünelinden gönderme fonksiyonu
+        function sendDataPacket(type, payload) {
+            if (p2pConnection && p2pConnection.open) {
+                p2pConnection.send({ type: type, payload: payload });
+            }
+        }
+
+        function handleIncomingPacket(packet) {
+            const payload = packet.payload;
+            switch (packet.type) {
+                case "handshake":
+                    remotePlayer.username = payload.username;
+                    remotePlayer.charClass = payload.charClass;
+                    appendSystemMessage(`Rakip bağlandı: ${remotePlayer.username} (${payload.charClass.toUpperCase()})`);
+                    // Oyunu başlat
+                    document.getElementById('lobby').style.display = 'none';
+                    document.getElementById('game-arena').style.display = 'flex';
+                    initGameEngine();
+                    break;
+                case "sync_game":
+                    remotePlayer.score = payload.score;
+                    remotePlayer.boardState = payload.boardState;
+                    remotePlayer.ultEnergy = payload.ultEnergy;
+                    remotePlayer.pieces = payload.pieces;
+                    syncRemoteUI();
+                    break;
+                case "chat":
+                    appendMessage(remotePlayer.username, payload.text, false);
+                    playSfx(700, "sine", 0.05, 0.05);
+                    break;
+                case "sabotage":
+                    executeIncomingSabotage(payload.lines);
+                    break;
+                case "ultimate_triggered":
+                    executeIncomingUltimate(payload.ultType);
+                    break;
+            }
+        }
+
+        // --- CHAT MODÜLÜ ---
+        const chatInput = document.getElementById('chat-in');
+        const btnSendChat = document.getElementById('btn-send-chat');
+        const chatContainer = document.getElementById('chat-messages');
+
+        btnSendChat.addEventListener('click', sendChatMessage);
+        chatInput.addEventListener('keydown', (e) => { if(e.key === "Enter") sendChatMessage(); });
+
+        function sendChatMessage() {
+            const txt = chatInput.value.trim();
+            if(!txt) return;
+            appendMessage(localPlayer.username, txt, true);
+            sendDataPacket("chat", { text: txt });
+            chatInput.value = "";
+        }
+
+        function appendMessage(sender, text, isMe) {
+            const el = document.createElement('div');
+            el.className = `msg ${isMe ? 'msg-p1' : 'msg-p2'}`;
+            el.innerHTML = `<b>${sender}:</b> ${text}`;
+            chatContainer.appendChild(el);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function appendSystemMessage(text) {
+            const el = document.createElement('div');
+            el.className = "msg msg-system";
+            el.innerText = `Sistem: ${text}`;
+            chatContainer.appendChild(el);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // --- OYUN MEKANİKLERİ VE MOTORU (ENGINE) ---
+        const bLocal = document.getElementById('board-p1');
+        const bRemote = document.getElementById('board-p2');
+        const dLocal = document.getElementById('dock-p1');
+        const dRemote = document.getElementById('dock-p2');
+
+        function initGameEngine() {
+            // Arayüz isimlerini ata
+            document.getElementById('name-p1').innerText = localPlayer.username;
+            document.getElementById('badge-p1').innerText = localPlayer.charClass.toUpperCase();
+            document.getElementById('name-p2').innerText = remotePlayer.username;
+            document.getElementById('badge-p2').innerText = remotePlayer.charClass.toUpperCase();
+
+            buildGridDOM(bLocal, true);
+            buildGridDOM(bRemote, false);
+
+            generateLocalPieces();
+            syncLocalDataToRemote();
+        }
+
+        function buildGridDOM(element, isInteractive) {
+            element.innerHTML = '';
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    const cell = document.createElement('div');
+                    cell.classList.add('board-cell');
+                    cell.dataset.row = r;
+                    cell.dataset.col = c;
+                    element.appendChild(cell);
+                }
+            }
+            if (isInteractive) setupInteractionListeners();
+        }
+
+        function syncLocalDataToRemote() {
+            sendDataPacket("sync_game", {
+                score: localPlayer.score,
+                boardState: localPlayer.boardState,
+                ultEnergy: localPlayer.ultEnergy,
+                pieces: localPlayer.pieces
+            });
+            // Yerel ekranı güncelle
+            document.getElementById('score-p1').innerText = localPlayer.score;
+            const bar = document.getElementById('bar-p1');
+            bar.style.width = `${localPlayer.ultEnergy}%`;
+            if(localPlayer.ultEnergy >= 100) {
+                bar.classList.add('ult-ready');
+                document.getElementById('btn-trigger-ultimate').classList.add('clickable');
+            } else {
+                bar.classList.remove('ult-ready');
+                document.getElementById('btn-trigger-ultimate').classList.remove('clickable');
+            }
+            updateGridUI(bLocal, localPlayer.boardState);
+        }
+
+        function syncRemoteUI() {
+            document.getElementById('score-p2').innerText = remotePlayer.score;
+            document.getElementById('bar-p2').style.width = `${remotePlayer.ultEnergy}%`;
+            if(remotePlayer.ultEnergy >= 100) document.getElementById('bar-p2').classList.add('ult-ready');
+            else document.getElementById('bar-p2').classList.remove('ult-ready');
+            
+            updateGridUI(bRemote, remotePlayer.boardState);
+            renderRemoteDock();
+        }
+
+        function updateGridUI(gridDOM, stateMatrix) {
+            const cells = gridDOM.children;
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    const idx = r * BOARD_SIZE + c;
+                    if (!cells[idx].classList.contains('blast-anim')) {
+                        cells[idx].className = 'board-cell';
+                        if (stateMatrix[r][c] > 0) {
+                            cells[idx].classList.add(`c-${stateMatrix[r][c]}`);
+                        } else if (stateMatrix[r][c] === -1) {
+                            cells[idx].classList.add('c-sabotage');
+                        }
+                    }
+                }
+            }
+        }
+
+        // --- MATRİS DÖNDÜRME ALGORİTMASI ---
+        function rotateMatrixClockwise(matrix) {
+            const rLen = matrix.length;
+            const cLen = matrix[0].length;
+            let result = Array(cLen).fill().map(() => Array(rLen).fill(0));
+            for (let r = 0; r < rLen; r++) {
+                for (let c = 0; c < cLen; c++) {
+                    result[c][rLen - 1 - r] = matrix[r][c];
+                }
+            }
+            return result;
+        }
+
+        // --- PARÇA GENERATÖRÜ VE DOCK SİSTEMLERİ ---
+        function generateLocalPieces() {
+            localPlayer.pieces = [];
+            dLocal.innerHTML = '';
+            for (let i = 0; i < 3; i++) {
+                const rand = GLOBAL_SHAPES[Math.floor(Math.random() * GLOBAL_SHAPES.length)];
+                localPlayer.pieces.push(JSON.parse(JSON.stringify(rand)));
+                renderLocalPieceDOM(i);
+            }
+        }
+
+        function renderLocalPieceDOM(index) {
+            const shape = localPlayer.pieces[index];
+            if (!shape) return;
+
+            const el = document.createElement('div');
+            el.classList.add('tetris-piece');
+            el.dataset.index = index;
+            el.style.gridTemplateRows = `repeat(${shape.structure.length}, 1fr)`;
+            el.style.gridTemplateColumns = `repeat(${shape.structure[0].length}, 1fr)`;
+
+            shape.structure.forEach(row => {
+                row.forEach(val => {
+                    const c = document.createElement('div');
+                    c.className = val === 1 ? `p-cell c-${shape.color}` : 'e-cell';
+                    el.appendChild(c);
+                });
+            });
+
+            // Tıklama ile Döndürme (Rotate)
+            el.addEventListener('click', () => {
+                if (el.classList.contains('drag-active')) return;
+                shape.structure = rotateMatrixClockwise(shape.structure);
+                renderLocalPieceDOM(index);
+                playSfx(440, "sine", 0.04, 0.05);
+                syncLocalDataToRemote();
+            });
+
+            // Sürükleme Event Tanımlamaları
+            const onDragStart = (cx, cy, isTouch) => {
+                const bound = el.getBoundingClientRect();
+                localPlayer.activeDrag = {
+                    index: index, shape: shape, element: el, isTouch: isTouch,
+                    offsetX: cx - bound.left, offsetY: cy - bound.top
+                };
+                el.classList.add('drag-active');
+                playSfx(250, "sine", 0.1, 0.1);
+            };
+
+            el.draggable = true;
+            el.addEventListener('dragstart', (e) => onDragStart(e.clientX, e.clientY, false));
+            el.addEventListener('dragend', handleDragEnd);
+
+            el.addEventListener('touchstart', (e) => onDragStart(e.touches[0].clientX, e.touches[0].clientY, true), {passive: true});
+            el.addEventListener('touchmove', handleTouchMove, {passive: false});
+            el.addEventListener('touchend', handleTouchEnd);
+
+            const old = dLocal.querySelector(`.tetris-piece[data-index="${index}"]`);
+            if (old) dLocal.replaceChild(el, old);
+            else dLocal.appendChild(el);
+        }
+
+        function renderRemoteDock() {
+            dRemote.innerHTML = '';
+            remotePlayer.pieces.forEach((shape, i) => {
+                if(!shape) return;
+                const el = document.createElement('div');
+                el.classList.add('tetris-piece');
+                el.style.gridTemplateRows = `repeat(${shape.structure.length}, 1fr)`;
+                el.style.gridTemplateColumns = `repeat(${shape.structure[0].length}, 1fr)`;
+                shape.structure.forEach(row => {
+                    row.forEach(val => {
+                        const c = document.createElement('div');
+                        c.className = val === 1 ? `p-cell c-${shape.color}` : 'e-cell';
+                        el.appendChild(c);
+                    });
+                });
+                dRemote.appendChild(el);
+            });
+        }
+
+        function handleDragEnd() {
+            if(localPlayer.activeDrag?.element) localPlayer.activeDrag.element.classList.remove('drag-active');
+            clearGridHovers();
+            localPlayer.activeDrag = null;
+        }
+
+        // --- GELİŞMİŞ KOORDİNAT VE PIVOT KONTROLÜ ---
+        function getCellUnderPointer(cx, cy) {
+            let actualX = cx;
+            let actualY = cy;
+            if (localPlayer.activeDrag && localPlayer.activeDrag.isTouch) {
+                const bRect = bLocal.getBoundingClientRect();
+                const cellW = bRect.width / BOARD_SIZE;
+                actualX = cx - localPlayer.activeDrag.offsetX + (cellW / 2);
+                actualY = cy - localPlayer.activeDrag.offsetY + (cellW / 2);
+            }
+            const hit = document.elementFromPoint(actualX, actualY);
+            return hit && hit.closest('#board-p1 .board-cell') ? hit.closest('.board-cell') : null;
+        }
+
+        function handleTouchMove(e) {
+            if(!localPlayer.activeDrag) return;
+            e.preventDefault();
+            const t = e.touches[0];
+            const cell = getCellUnderPointer(t.clientX, t.clientY);
+            clearGridHovers();
+            if(cell) renderPreviewHover(parseInt(cell.dataset.row), parseInt(cell.dataset.col));
+        }
+
+        function handleTouchEnd(e) {
+            if(!localPlayer.activeDrag) return;
+            const t = e.changedTouches[0];
+            const cell = getCellUnderPointer(t.clientX, t.clientY);
+            if(cell) tryPlaceActivePiece(parseInt(cell.dataset.row), parseInt(cell.dataset.col));
+            handleDragEnd();
+        }
+
+        function setupInteractionListeners() {
+            bLocal.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                if(!localPlayer.activeDrag) return;
+                const cell = getCellUnderPointer(e.clientX, e.clientY);
+                clearGridHovers();
+                if(cell) renderPreviewHover(parseInt(cell.dataset.row), parseInt(cell.dataset.col));
+            });
+
+            bLocal.addEventListener('drop', (e) => {
+                const cell = getCellUnderPointer(e.clientX, e.clientY);
+                if(cell) tryPlaceActivePiece(parseInt(cell.dataset.row), parseInt(cell.dataset.col));
+            });
+        }
+
+        function clearGridHovers() {
+            bLocal.querySelectorAll('.board-cell.hover-valid').forEach(c => c.classList.remove('hover-valid'));
+        }
+
+        function renderPreviewHover(sr, sc) {
+            if (!checkPlacementValidity(localPlayer.activeDrag.shape, sr, sc)) return;
+            const cells = bLocal.children;
+            const p = localPlayer.activeDrag.shape;
+            for (let r = 0; r < p.structure.length; r++) {
+                for (let c = 0; c < p.structure[r].length; c++) {
+                    if (p.structure[r][c] === 1) {
+                        const idx = (sr + r) * BOARD_SIZE + (sc + c);
+                        if (cells[idx]) cells[idx].classList.add('hover-valid');
+                    }
+                }
+            }
+        }
+
+        function checkPlacementValidity(p, sr, sc) {
+            for (let r = 0; r < p.structure.length; r++) {
+                for (let c = 0; c < p.structure[r].length; c++) {
+                    if (p.structure[r][c] === 1) {
+                        const tr = sr + r;
+                        const tc = sc + c;
+                        if (tr >= BOARD_SIZE || tc >= BOARD_SIZE || localPlayer.boardState[tr][tc] !== 0) return false;
+                    }
+                }
+            }
+            return true;
+        }
+
+        // --- SAVAŞ VE KOMBO MOTORU ---
+        function tryPlaceActivePiece(sr, sc) {
+            const p = localPlayer.activeDrag.shape;
+            if(!checkPlacementValidity(p, sr, sc)) return;
+
+            // Matrise yerleştir
+            for (let r = 0; r < p.structure.length; r++) {
+                for (let c = 0; c < p.structure[r].length; c++) {
+                    if (p.structure[r][c] === 1) localPlayer.boardState[sr + r][sc + c] = p.color;
+                }
+            }
+
+            // Skor ve Ulti Hesaplama
+            let blockCount = p.structure.flat().filter(v => v === 1).length;
+            if(localPlayer.charClass === "knight") blockCount = Math.floor(blockCount * 1.3); // Neon-Knight pasifi
+            
+            localPlayer.score += blockCount;
+            localPlayer.ultEnergy = Math.min(100, localPlayer.ultEnergy + (blockCount * 4));
+
+            localPlayer.pieces[localPlayer.activeDrag.index] = null;
+            localPlayer.activeDrag.element.style.visibility = "hidden";
+
+            playSfx(200, "triangle", 0.1);
+            checkLinesAndTriggerSabotage();
+
+            if (localPlayer.pieces.every(x => x === null)) generateLocalPieces();
+            
+            syncLocalDataToRemote();
+
+            if(checkGameOverState()) {
+                sendDataPacket("chat", { text: "Elendim, Game Over! 💀" });
+                alert("Mekan tıkandı! Oyunu Kaybettiniz. ❌");
+                location.reload();
+            }
+        }
+
+        function checkLinesAndTriggerSabotage() {
+            let fullRows = [];
+            let fullCols = [];
+
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                if (localPlayer.boardState[r].every(v => v !== 0)) fullRows.push(r);
+            }
+            for (let c = 0; c < BOARD_SIZE; c++) {
+                let isFull = true;
+                for (let r = 0; r < BOARD_SIZE; r++) {
+                    if (localPlayer.boardState[r][c] === 0) isFull = false;
+                }
+                if (isFull) fullCols.push(c);
+            }
+
+            const linesCount = fullRows.length + fullCols.length;
+            if (linesCount > 0) {
+                const cells = bLocal.children;
+                playSfx(580, "square", 0.3, 0.2);
+
+                // CSS Animasyon tetikle
+                fullRows.forEach(r => { for (let c=0; c<BOARD_SIZE; c++) cells[r*BOARD_SIZE+c].classList.add('blast-anim'); });
+                fullCols.forEach(c => { for (let r=0; r<BOARD_SIZE; r++) cells[r*BOARD_SIZE+c].classList.add('blast-anim'); });
+
+                // Matristen sil
+                fullRows.forEach(r => localPlayer.boardState[r].fill(0));
+                fullCols.forEach(c => { for (let r=0; r<BOARD_SIZE; r++) localPlayer.boardState[r][c] = 0; });
+
+                localPlayer.score += linesCount * 30;
+                localPlayer.ultEnergy = Math.min(100, localPlayer.ultEnergy + (linesCount * 15));
+
+                // Rakibe Sabotaj Atak Gönder
+                sendDataPacket("sabotage", { lines: linesCount });
+
+                setTimeout(() => {
+                    bLocal.querySelectorAll('.board-cell.blast-anim').forEach(c => c.classList.remove('blast-anim'));
+                    syncLocalDataToRemote();
+                }, 300);
+            }
+        }
+
+        function executeIncomingSabotage(lines) {
+            let actualLines = lines;
+            // Cyber-Hacker pasif defansı: daha az çöp blok alır
+            if(localPlayer.charClass === "hacker") actualLines = Math.max(1, lines - 1);
+
+            document.getElementById('wrapper-p1').classList.add('shake');
+            setTimeout(() => document.getElementById('wrapper-p1').classList.remove('shake'), 300);
+            playSfx(120, "sawtooth", 0.4, 0.3);
+
+            let placed = 0;
+            const targets = actualLines * 2; // Hat başına 2 çöp blok
+            
+            for (let attempt = 0; attempt < 100; attempt++) {
+                if (placed >= targets) break;
+                let r = Math.floor(Math.random() * BOARD_SIZE);
+                let c = Math.floor(Math.random() * BOARD_SIZE);
+                if (localPlayer.boardState[r][c] === 0) {
+                    localPlayer.boardState[r][c] = -1; // Çöp kilit kodu
+                    placed++;
+                }
+            }
+            appendSystemMessage(`🚨 Rakip hat patlattı! Ekranına ${placed} adet çöp blok fırlatıldı!`);
+            syncLocalDataToRemote();
+        }
+
+        function checkGameOverState() {
+            const active = localPlayer.pieces.filter(x => x !== null);
+            if (active.length === 0) return false;
+
+            for (let p of active) {
+                let testPiece = JSON.parse(JSON.stringify(p));
+                for (let rotation = 0; rotation < 4; rotation++) {
+                    for (let r = 0; r < BOARD_SIZE; r++) {
+                        for (let c = 0; c < BOARD_SIZE; c++) {
+                            if (checkPlacementValidity(testPiece, r, c)) return false;
+                        }
+                    }
+                    testPiece.structure = rotateMatrixClockwise(testPiece.structure);
+                }
+            }
+            return true;
+        }
+
+        // --- ULTIMATE (YETENEK) MOTORU ---
+        const btnUlt = document.getElementById('btn-trigger-ultimate');
+        btnUlt.addEventListener('click', () => {
+            if(localPlayer.ultEnergy < 100) return;
+            
+            localPlayer.ultEnergy = 0;
+            playSfx(880, "sine", 0.5, 0.4);
+            appendSystemMessage(`🔥 ULTIMATE AKTİF EDİLDİ: [${localPlayer.charClass.toUpperCase()}]`);
+            
+            sendDataPacket("ultimate_triggered", { ultType: localPlayer.charClass });
+
+            // Yerel yetenek mekaniğini çalıştır
+            if (localPlayer.charClass === "knight") {
+                // Ekrandaki tüm sabotaj/çöp blokları yok et
+                for (let r = 0; r < BOARD_SIZE; r++) {
+                    for (let c = 0; c < BOARD_SIZE; c++) {
+                        if(localPlayer.boardState[r][c] === -1) localPlayer.boardState[r][c] = 0;
+                    }
+                }
+                appendSystemMessage(`🛡️ Neon-Knight tüm çöp blokları temizledi!`);
+            }
+            
+            syncLocalDataToRemote();
+        });
+
+        function executeIncomingUltimate(ultType) {
+            playSfx(90, "sawtooth", 0.6, 0.4);
+            
+            if (ultType === "hacker") {
+                // Rakip hacker ise ekranı kör et
+                const wrap = document.getElementById('wrapper-p1');
+                wrap.classList.add('blinded');
+                appendSystemMessage(`⚠️ RAKİP SİZİ HACKLEDİ! Ekranınız 3 saniyeliğine karartıldı!`);
+                setTimeout(() => { wrap.classList.remove('blinded'); }, 3000);
+            } 
+            else if (ultType === "lord") {
+                // Dread Lord ise havuzdaki bir parçayı dondur kilitle
+                appendSystemMessage(`💀 Dread-Lord parçalarınızdan birini bozdu! Tur boyu kullanamazsınız.`);
+                const validPieces = [];
+                localPlayer.pieces.forEach((p, idx) => { if(p) validPieces.push(idx); });
+                if(validPieces.length > 0) {
+                    const targetIdx = validPieces[Math.floor(Math.random() * validPieces.length)];
+                    localPlayer.pieces[targetIdx] = { structure: [[1]], color: sabotage }; // Bozuk çöp parçaya dönüştür
+                    renderLocalPieceDOM(targetIdx);
+                }
+            }
+            else if (ultType === "knight") {
+                appendSystemMessage(`⚔️ Rakip Neon-Knight savunma yaptı, çöplerini eritti.`);
+            }
+        }
+    </script>
+</body>
+</html>
